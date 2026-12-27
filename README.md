@@ -1,0 +1,16 @@
+# clogd-js
+
+[CLOGD (Compact Log Directives)](https://github.com/clogd/clogd-spec) for JavaScript and
+TypeScript: configure which log records reach which sink through `LOG_*` environment variables.
+
+This is the development mono repo, an npm workspace. Install the packages, not this repository:
+
+| Package | What it holds |
+| --- | --- |
+| [`@clogd/core`](packages/core) | The Core profile: sinks, levels per channel, globs, groups, contexts, level ranges, vetoes and the channel hierarchy. No dependencies. |
+
+Adapters for logging libraries live in their own repositories.
+
+## License
+
+MIT

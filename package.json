@@ -1,0 +1,13 @@
+{
+  "name": "clogd-js",
+  "private": true,
+  "description": "Development mono repo for @clogd/core. Not installable: install the packages.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}

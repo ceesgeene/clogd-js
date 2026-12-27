@@ -3,6 +3,7 @@ export { ConfigBuilder, type Env } from './ConfigBuilder.js';
 export { ConfigError } from './ConfigError.js';
 export { Diagnostic } from './Diagnostic.js';
 export { DiagnosticCode } from './DiagnosticCode.js';
+export { EnvExport } from './EnvExport.js';
 export { Extensions } from './Extensions.js';
 export { Filter } from './Filter.js';
 export { Level } from './Level.js';

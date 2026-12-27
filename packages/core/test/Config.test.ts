@@ -140,6 +140,7 @@ describe('Config: what the shared vectors do not cover', () => {
     const c = Config.builder().build({ LOG_STDERR: 'info', LOG_1: 'debug' });
     expect(c.diagnostics()).toEqual([]); // loads without errors
     expect(c.sinks()).toEqual(['stderr']);
+    expect(c.exportEnv().effective()).toEqual({ LOG_STDERR: 'info' });
     const lint = c.lint();
     expect(lint.map((d) => d.code)).toEqual(['W_UNKNOWN_VARIABLE']);
     expect(lint[0]?.variable).toBe('LOG_1');
@@ -174,10 +175,10 @@ describe('Config: what the shared vectors do not cover', () => {
     it('fromEnv() is the builder with its defaults', () => {
       if (env === undefined) return;
       env.LOG_STDERR = 'info, app=debug';
-      expect(Config.fromEnv().effective('stderr')).toEqual(
-        Config.builder().build().effective('stderr'),
+      expect(Config.fromEnv().exportEnv().effective()).toEqual(
+        Config.builder().build().exportEnv().effective(),
       );
-      expect(Config.fromEnv().effective('stderr')[0]?.directive).toBe('info, app=debug');
+      expect(Config.fromEnv().exportEnv().effective().LOG_STDERR).toBe('info, app=debug');
     });
   });
 

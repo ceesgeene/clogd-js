@@ -1,6 +1,7 @@
 import { ConfigBuilder } from './ConfigBuilder.js';
 import type { Diagnostic } from './Diagnostic.js';
 import { DiagnosticCode } from './DiagnosticCode.js';
+import type { EnvExport } from './EnvExport.js';
 import { Diagnostics } from './extension/Diagnostics.js';
 import { Glob } from './extension/Glob.js';
 import type { Filter } from './Filter.js';
@@ -29,6 +30,7 @@ export class Config {
     private readonly unread: readonly string[],
     private readonly found: Diagnostics,
     private readonly groupDirectives: ReadonlyMap<string, readonly Directive[]>,
+    private readonly env: EnvExport,
   ) {}
 
   static builder(): ConfigBuilder {
@@ -86,6 +88,15 @@ export class Config {
 
   diagnostics(): Diagnostic[] {
     return this.found.all();
+  }
+
+  /**
+   * Returns the configuration written back out as variables: as given, expanded, or compact.
+   *
+   * Each form, loaded with the same settings and defaults, builds the same configuration.
+   */
+  exportEnv(): EnvExport {
+    return this.env;
   }
 
   /**

@@ -102,32 +102,38 @@ export interface VectorSuite {
 /**
  * Runs every shared vector a package can run.
  *
- * It checks diagnostics, active sinks, effective directives and record cases. A vector runs with
- * its on_error mode, "throw" when absent: then a vector with an error expects the configuration to
- * be refused, with exactly its diagnostics.
+ * It checks diagnostics, active sinks, effective directives and record cases, then the same after
+ * loading each form of Config.exportEnv(): effective, expanded and compact. A vector runs with its
+ * on_error mode, "throw" when absent: then a vector with an error expects the configuration to be
+ * refused, with exactly its diagnostics.
  */
 export function describeVectors(name: string, suite: VectorSuite): void {
   const levels = new Levels();
 
-  const build = (vector: Vector): [Config | undefined, string[]] => {
+  /** Builds the configuration, or undefined when it is refused, with its diagnostics either way. */
+  const build = (
+    vector: Vector,
+    env: Readonly<Record<string, string>>,
+    onError: OnError = vector.on_error ?? 'throw',
+  ): [Config | undefined, Diagnostic[]] => {
     const profiles = profilesFor(vector, suite.implemented) as Profile[];
     try {
       const config = Config.builder()
         .context(vector.context)
         .extensions(suite.extensions(profiles, vector))
-        .onError(vector.on_error ?? 'throw')
+        .onError(onError)
         .separator(vector.separator)
-        .build(vector.env);
-      return [config, codes(config.diagnostics())];
+        .build(env);
+      return [config, config.diagnostics()];
     } catch (e) {
       if (!(e instanceof ConfigError)) {
         throw e;
       }
-      return [undefined, codes(e.diagnostics)];
+      return [undefined, [...e.diagnostics]];
     }
   };
 
-  const assertCases = (vector: Vector, config: Config): void => {
+  const assertCases = (vector: Vector, config: Config, label: string): void => {
     (vector.cases ?? []).forEach((c, i) => {
       const severity = levels.severity(c.level);
       if (severity === undefined) {
@@ -138,7 +144,7 @@ export function describeVectors(name: string, suite: VectorSuite): void {
         new VectorRecord(c.channel, severity, c.fields ?? {}, c.message ?? '', c.template);
       const filter = vector.sink === undefined ? undefined : config.filter(vector.sink);
       const allowed = filter !== undefined && !filter.isOff() && filter.allows(record);
-      expect(allowed, `case ${i}: ${JSON.stringify(c)}`).toBe(c.expect);
+      expect(allowed, `${label}case ${i}: ${JSON.stringify(c)}`).toBe(c.expect);
     });
   };
 
@@ -148,10 +154,10 @@ export function describeVectors(name: string, suite: VectorSuite): void {
         if (profilesFor(vector, suite.implemented) === undefined) {
           ctx.skip('needs a profile this package does not implement');
         }
-        const [config, found] = build(vector);
+        const [config, found] = build(vector, vector.env);
 
         if (vector.diagnostics !== undefined) {
-          expect(found, 'diagnostics').toEqual(vector.diagnostics);
+          expect(codes(found), 'diagnostics').toEqual(vector.diagnostics);
         }
         if (config === undefined) {
           expect(
@@ -169,7 +175,39 @@ export function describeVectors(name: string, suite: VectorSuite): void {
           const directives = config.effective(vector.sink).map((d) => d.directive);
           expect(directives.join(', '), 'effective directives').toBe(vector.effective);
         }
-        assertCases(vector, config);
+        assertCases(vector, config, '');
+      });
+
+      // Expanded and compact are written from what was parsed, so a LOG section without a usable key
+      // and an invalid LOG_LEVEL leave no diagnostic behind there.
+      it(`${file}: ${vector.name}, loaded again from each export form`, (ctx) => {
+        if (profilesFor(vector, suite.implemented) === undefined) {
+          ctx.skip('needs a profile this package does not implement');
+        }
+        const [config, diagnostics] = build(vector, vector.env);
+        // A refused configuration is exported from the same variables loaded with Drop.
+        const source = config ?? build(vector, vector.env, 'drop')[0];
+        expect(source).toBeDefined();
+        if (source === undefined) {
+          return;
+        }
+
+        for (const form of ['effective', 'expanded', 'compact'] as const) {
+          const kept =
+            form === 'effective'
+              ? diagnostics
+              : diagnostics.filter(
+                  (d) => !d.code.startsWith('E_SECTION_') && !d.variable.endsWith('LEVEL'),
+                );
+          const [again, againFound] = build(vector, source.exportEnv()[form]());
+          expect(codes(againFound), `${form}: diagnostics`).toEqual(codes(kept));
+          const refused = (vector.on_error ?? 'throw') === 'throw' && kept.some((d) => d.isError());
+          expect(again === undefined, `${form}: refused`).toBe(refused);
+          if (config !== undefined && again !== undefined) {
+            expect(again.sinks(), `${form}: active sinks`).toEqual(config.sinks());
+            assertCases(vector, again, `${form}: `);
+          }
+        }
       });
     }
   });

@@ -1,6 +1,7 @@
 import { Config } from '../Config.js';
 import { ConfigError } from '../ConfigError.js';
 import { DiagnosticCode } from '../DiagnosticCode.js';
+import { EnvExport } from '../EnvExport.js';
 import type { Extensions } from '../Extensions.js';
 import type { Condition } from '../extension/Condition.js';
 import { Diagnostics } from '../extension/Diagnostics.js';
@@ -49,7 +50,7 @@ export class Loader {
   load(): Config {
     const context = this.context();
     const [sections, named, sectionGroups] = this.sections();
-    const active = this.activeSinks(context, named);
+    const [active, namedSinks] = this.activeSinks(context, named);
     const [sinkVariables, options, patterns] = this.sinkVariables(active);
     const globalPatterns = this.patternVariables('');
     const base = this.levelVariable();
@@ -75,6 +76,7 @@ export class Loader {
       throw new ConfigError(this.d.all());
     }
 
+    const groupDirectives = parser.groups();
     return new Config(
       context,
       sinks,
@@ -83,7 +85,16 @@ export class Loader {
       options,
       this.vars.unread(),
       this.d,
-      parser.groups(),
+      groupDirectives,
+      new EnvExport(
+        this.vars.prefix,
+        sinks,
+        directives,
+        groupDirectives,
+        this.vars.effective(),
+        this.vars.defaulted(),
+        namedSinks,
+      ),
     );
   }
 
@@ -170,8 +181,13 @@ export class Loader {
    * LOG_SINKS_<CONTEXT> (with a context), else LOG_SINKS, else the sinks named in LOG, else stderr.
    *
    * @param named sinks named in the single variable
+   *
+   * @returns the active sinks, and the named ones when they decided
    */
-  private activeSinks(context: string | undefined, named: readonly string[]): string[] {
+  private activeSinks(
+    context: string | undefined,
+    named: readonly string[],
+  ): [string[], string[] | undefined] {
     const list =
       (context !== undefined ? this.vars.get(`SINKS_${Config.envName(context)}`) : undefined) ??
       this.vars.get('SINKS');
@@ -181,8 +197,9 @@ export class Loader {
         : named.length > 0
           ? [...named]
           : ['stderr'];
+    const namedSinks = list === undefined && named.length > 0 ? [...named] : undefined;
     const variable = this.vars.display('SINKS');
-    return [...new Set(sinks)].filter((sink) => {
+    const active = [...new Set(sinks)].filter((sink) => {
       if (!Name.isValid(sink)) {
         this.d.add(
           DiagnosticCode.InvalidName,
@@ -212,6 +229,7 @@ export class Loader {
       }
       return true;
     });
+    return [active, namedSinks];
   }
 
   /** Reads the variables of each active sink, by sink name: its directive variable, declared options and pattern variables. */

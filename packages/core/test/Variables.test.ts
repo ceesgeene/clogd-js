@@ -14,6 +14,7 @@ describe('Variables: the sources of one load', () => {
     expect(vars.get('FILE')).toBe('off'); // an empty value brings the default back
     expect(vars.get('')).toBe('stderr: debug');
     expect(vars.get('OTHER')).toBeUndefined();
+    expect([...vars.defaulted()]).toEqual(['LOG_STDERR', 'LOG_FILE', 'LOG']); // names with a default, in order
   });
 
   it('an empty value unsets, except for pattern variables', () => {
@@ -34,6 +35,7 @@ describe('Variables: the sources of one load', () => {
     );
     vars.get('STDERR');
     vars.get('MISSING');
+    expect(vars.effective()).toEqual({ LOG_STDERR: 'debug' });
     expect(vars.unread()).toEqual(['LOG', 'LOG_STDER']); // defaults are never linted
     expect(vars.display('')).toBe('LOG');
     expect(vars.display('GROUP_NOISE')).toBe('LOG_GROUP_NOISE');

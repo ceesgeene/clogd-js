@@ -24,6 +24,9 @@ export class Variables {
 
   private readonly read = new Set<string>();
 
+  /** Full names that have an implementation default. */
+  private readonly withDefault = new Set<string>();
+
   /**
    * @param defaults names without prefix, '' = the single variable
    * @param env the environment, names with prefix
@@ -45,7 +48,11 @@ export class Variables {
       }
     }
     this.fromEnv = [...fromEnv.keys()];
-    this.values = new Map([...Variables.set(Object.entries(defaults)), ...Variables.set(fromEnv)]);
+    const fromDefaults = Variables.set(Object.entries(defaults));
+    this.values = new Map([...fromDefaults, ...Variables.set(fromEnv)]);
+    for (const name of fromDefaults.keys()) {
+      this.withDefault.add(this.display(name));
+    }
   }
 
   /** Returns the values that count, by uppercase name: an empty value is unset, except for an include or exclude variable. */
@@ -80,6 +87,23 @@ export class Variables {
       }
     }
     return new Map(found.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  }
+
+  /**
+   * Returns the variables that took effect, by full name, sorted.
+   *
+   * Those are the names that were read and are set, with their winning value. Empty pattern
+   * variables stay; unset names are left out.
+   */
+  effective(): Record<string, string> {
+    const read = [...this.values].filter(([name]) => this.read.has(name));
+    const named = read.map(([name, value]): [string, string] => [this.display(name), value]);
+    return Object.fromEntries(named.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  }
+
+  /** Returns the full names that have an implementation default. */
+  defaulted(): Set<string> {
+    return new Set(this.withDefault);
   }
 
   /** Returns the full names from the environment that nothing read, sorted. */

@@ -9,5 +9,18 @@
   ],
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "build": "tsc -p packages/core",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "lint": "biome check && tsc",
+    "format": "biome check --write",
+    "check": "npm run lint && npm test"
   }
 }

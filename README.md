@@ -11,6 +11,20 @@ This is the development mono repo, an npm workspace. Install the packages, not t
 
 Adapters for logging libraries live in their own repositories.
 
+## Development
+
+Node 22 or later.
+
+```bash
+npm install
+npm test        # Vitest
+npm run lint    # Biome and the TypeScript type check; npm run format applies Biome's fixes
+npm run check   # lint, then test
+npm run build   # dist/ of each package
+```
+
+Benchmarks that compare the implementations are in [clogd-bench](https://github.com/clogd/clogd-bench).
+
 ## License
 
 MIT

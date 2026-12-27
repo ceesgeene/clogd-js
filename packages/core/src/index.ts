@@ -1,2 +1,12 @@
+export { Config, type Directive } from './Config.js';
+export { ConfigBuilder, type Env } from './ConfigBuilder.js';
+export { ConfigError } from './ConfigError.js';
+export { Diagnostic } from './Diagnostic.js';
+export { DiagnosticCode } from './DiagnosticCode.js';
+export { Extensions } from './Extensions.js';
+export { Filter } from './Filter.js';
 export { Level } from './Level.js';
 export { Levels } from './Levels.js';
+export type { LogRecord } from './LogRecord.js';
+export { OnError } from './OnError.js';
+export { Profile } from './Profile.js';

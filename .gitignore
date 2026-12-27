@@ -1,3 +1,5 @@
 node_modules/
 dist/
 *.tsbuildinfo
+# A spec checkout for CLOGD_VECTORS, as CI makes one.
+/spec/

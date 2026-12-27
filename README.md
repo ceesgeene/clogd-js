@@ -23,6 +23,13 @@ npm run check   # lint, then test
 npm run build   # dist/ of each package
 ```
 
+The conformance tests read the vectors of the spec through `@clogd/spec`. To test against a spec
+checkout instead, point `CLOGD_VECTORS` at its `conformance/vectors` directory:
+
+```bash
+CLOGD_VECTORS=../clogd-spec/conformance/vectors npm test
+```
+
 Benchmarks that compare the implementations are in [clogd-bench](https://github.com/clogd/clogd-bench).
 
 ## License

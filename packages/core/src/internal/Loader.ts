@@ -5,6 +5,7 @@ import { EnvExport } from '../EnvExport.js';
 import type { Extensions } from '../Extensions.js';
 import type { Condition } from '../extension/Condition.js';
 import { Diagnostics } from '../extension/Diagnostics.js';
+import { Glob } from '../extension/Glob.js';
 import { Scanner } from '../extension/Scanner.js';
 import { Filter } from '../Filter.js';
 import type { Levels } from '../Levels.js';
@@ -221,7 +222,7 @@ export class Loader {
         );
         return false;
       }
-      if (this.available !== undefined && !this.available.has(sink)) {
+      if (this.available !== undefined && this.declared(sink) === undefined) {
         this.d.add(
           DiagnosticCode.UnknownSink,
           variable,
@@ -261,7 +262,7 @@ export class Loader {
       if (value !== undefined) {
         sinkVariables.set(sink, { variable: this.vars.display(env), directive: value });
       }
-      for (const option of this.available?.get(sink) ?? []) {
+      for (const option of this.declared(sink) ?? []) {
         const variable = `${env}_${option.name.toUpperCase()}`;
         const set = this.vars.get(variable);
         if (set !== undefined) {
@@ -280,6 +281,25 @@ export class Loader {
       patterns.set(sink, this.patternVariables(`${env}_`));
     }
     return [sinkVariables, options, patterns, secretOptions, secrets];
+  }
+
+  /**
+   * Returns the options a sink declares, or undefined when the implementation does not provide it.
+   *
+   * A sink's own entry wins, then the first family (a name with * or ?) that matches it, in the
+   * order given.
+   */
+  private declared(sink: string): readonly SinkOption[] | undefined {
+    const own = this.available?.get(sink);
+    if (own !== undefined) {
+      return own;
+    }
+    for (const [name, options] of this.available ?? []) {
+      if (Glob.isGlob(name) && Glob.matches(name, sink)) {
+        return options;
+      }
+    }
+    return undefined;
   }
 
   private patternVariables(start: string): PatternVariables {

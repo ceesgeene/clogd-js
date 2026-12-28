@@ -1,6 +1,7 @@
 import { Config } from './Config.js';
 import { EnvExport } from './EnvExport.js';
 import { Extensions } from './Extensions.js';
+import { Glob } from './extension/Glob.js';
 import { debugView, INSPECT } from './internal/debug.js';
 import { Loader } from './internal/Loader.js';
 import { Name } from './internal/Name.js';
@@ -66,6 +67,10 @@ export class ConfigBuilder {
    *
    * An option is a name, or a SinkOption such as SinkOption.secret('dsn'). undefined = any sink, no
    * options.
+   *
+   * A sink name with * or ? is a family, such as 'file_*': every active sink it matches gets its
+   * options, so the environment can add sinks of one kind. A sink's own entry wins, then the first
+   * family that matches it, in the order given.
    */
   available(
     available: Readonly<Record<string, readonly (string | SinkOption)[]>> | undefined,
@@ -171,7 +176,9 @@ export class ConfigBuilder {
     }
     const defaults: Record<string, string | undefined> = {};
     for (const [name, value] of Object.entries(this.settings.defaults)) {
-      defaults[name] = secret.has(name.toUpperCase()) ? EnvExport.REDACTED : value;
+      const upper = name.toUpperCase();
+      const masked = [...secret].some((v) => v === upper || Glob.matches(v, upper));
+      defaults[name] = masked ? EnvExport.REDACTED : value;
     }
     return { ...this.settings, defaults };
   }

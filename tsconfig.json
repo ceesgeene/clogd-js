@@ -2,7 +2,8 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    "customConditions": ["@clogd/source"]
   },
   "include": ["packages/*/src", "packages/*/test", "*.ts"]
 }

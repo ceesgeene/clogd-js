@@ -8,9 +8,11 @@ This is the development mono repo, an npm workspace. Install the packages, not t
 | Package | What it holds |
 | --- | --- |
 | [`@clogd/core`](packages/core) | The Core profile: sinks, levels per channel, globs, groups, contexts, level ranges, vetoes, the channel hierarchy and configuration exports. No dependencies. |
+| [`@clogd/extended`](packages/extended) | The extended profiles: field filters (Fields), message patterns (Patterns) and span filters (Spans), with the RE2-compatible regex subset. Requires `@clogd/core`. |
 
 ```bash
-npm install @clogd/core
+npm install @clogd/core                    # Core only
+npm install @clogd/core @clogd/extended    # Core and the extended profiles
 ```
 
 ```ts

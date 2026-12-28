@@ -5,3 +5,8 @@ export { TemplatePattern } from './patterns/TemplatePattern.js';
 export { Dialect } from './regex/Dialect.js';
 export { Pattern } from './regex/Pattern.js';
 export { Portable } from './regex/Portable.js';
+export { ArraySpans } from './spans/ArraySpans.js';
+export { type HasSpans, hasSpans } from './spans/HasSpans.js';
+export { RecordWithSpansField } from './spans/RecordWithSpansField.js';
+export type { Spans } from './spans/Spans.js';
+export { SpansProfile } from './spans/SpansProfile.js';

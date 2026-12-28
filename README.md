@@ -17,8 +17,10 @@ npm install @clogd/core @clogd/extended    # Core and the extended profiles
 
 ```ts
 import { Config, SinkOption } from '@clogd/core';
+import { Profiles } from '@clogd/extended';
 
 const config = Config.builder()
+  .extensions(Profiles.all())            // with @clogd/extended
   .available({
     stderr: [],
     'file_*': ['path'],                  // a family: file_app, file_audit, …
@@ -42,7 +44,7 @@ Node 22 or later.
 
 ```bash
 npm install
-npm test        # Vitest
+npm test        # Vitest: @clogd/core alone, then both packages
 npm run lint    # Biome and the TypeScript type check; npm run format applies Biome's fixes
 npm run check   # lint, then test
 npm run build   # dist/ of each package

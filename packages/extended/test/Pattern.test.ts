@@ -1,5 +1,7 @@
+import { Config, OnError } from '@clogd/core';
 import { Diagnostics } from '@clogd/core/extension';
 import { describe, expect, it } from 'vitest';
+import { Profiles } from '../src/Profiles.js';
 import { Dialect } from '../src/regex/Dialect.js';
 import { Pattern } from '../src/regex/Pattern.js';
 
@@ -46,6 +48,11 @@ describe('Pattern: the RE2-compatible subset as a RegExp', () => {
     ['a script, as RE2 names it', '^\\p{Greek}+$', 'λόγος', true],
     ['dot is one code point', '^.$', '😀', true],
     ['\\d is ASCII', '^\\d$', '٣', false],
+    ['anchored by the pattern', '^Deprecated', 'User deprecated', false],
+    ['alternation', 'timeout|deadlock', 'Lock wait: deadlock found', true],
+    ['a tilde is an ordinary character', 'a~b', 'xa~by', true],
+    ['an escaped tilde', 'a\\~b', 'a~b', true],
+    ['unicode', '^caf.$', 'café', true],
   ])('%s', (_, pattern, text, expected) => {
     expect(regex(pattern).test(text)).toBe(expected);
   });
@@ -78,5 +85,28 @@ describe('Pattern: the RE2-compatible subset as a RegExp', () => {
     expect(Pattern.load('a(?=b)', Dialect.Native, 'LOG_STDERR', d)).toBeInstanceOf(RegExp);
     expect(d.all().map((x) => x.code)).toEqual(['E_INVALID_REGEX']);
     expect(d.linted().map((x) => x.code)).toEqual(['W_NONPORTABLE_REGEX']);
+  });
+
+  it('Native lints nonportable patterns, in field filters too', () => {
+    const config = Config.builder()
+      .extensions(Profiles.all(Dialect.Native))
+      .onError(OnError.Throw)
+      .build({
+        LOG_STDERR: 'info, !~"a(?=b)", app{path=~"^/admin(?!/login)"}=debug, !~"plain"',
+        LOG_STDER: 'x',
+      });
+    expect(config.diagnostics()).toEqual([]);
+    expect(config.lint().map((d) => [d.code, d.text])).toEqual([
+      ['W_NONPORTABLE_REGEX', 'a(?=b)'],
+      ['W_NONPORTABLE_REGEX', '^/admin(?!/login)'],
+      ['W_UNKNOWN_VARIABLE', ''],
+    ]);
+  });
+
+  it('Portable never lints regexes', () => {
+    const config = Config.builder()
+      .extensions(Profiles.all())
+      .build({ LOG_STDERR: 'info, !~"plain"' });
+    expect(config.lint()).toEqual([]);
   });
 });

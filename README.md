@@ -9,7 +9,30 @@ This is the development mono repo, an npm workspace. Install the packages, not t
 | --- | --- |
 | [`@clogd/core`](packages/core) | The Core profile: sinks, levels per channel, globs, groups, contexts, level ranges, vetoes, the channel hierarchy and configuration exports. No dependencies. |
 
+```bash
+npm install @clogd/core
+```
+
+```ts
+import { Config, SinkOption } from '@clogd/core';
+
+const config = Config.builder()
+  .available({
+    stderr: [],
+    'file_*': ['path'],                  // a family: file_app, file_audit, …
+    sentry: [SinkOption.secret('dsn')],  // a secret option
+  })
+  .separator('.')                        // optional: "app" also covers "app.db"
+  .build();                              // reads process.env; build(env) reads an object
+const filter = config.filter('stderr');  // undefined when the sink is not active
+```
+
+`Config.fromEnv()` is `Config.builder().build()`: the environment with every setting at its default.
+
 Adapters for logging libraries live in their own repositories.
+
+`@clogd/core` keeps its public API in `@clogd/core`. Profile packages build on
+`@clogd/core/extension`; anything else may change in any release.
 
 ## Development
 

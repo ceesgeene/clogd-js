@@ -9,6 +9,7 @@ import { Scanner } from '../extension/Scanner.js';
 import { Filter } from '../Filter.js';
 import type { Levels } from '../Levels.js';
 import { OnError } from '../OnError.js';
+import type { SinkOption } from '../SinkOption.js';
 import { Name } from './Name.js';
 import { type Directive, Parser, type Veto } from './Parser.js';
 import { PatternVariables } from './PatternVariables.js';
@@ -34,11 +35,11 @@ export class Loader {
   private readonly d = new Diagnostics();
 
   /**
-   * @param available sink key => its option names; undefined = any sink
+   * @param available sink key => its options; undefined = any sink
    */
   constructor(
     private readonly vars: Variables,
-    private readonly available: ReadonlyMap<string, readonly string[]> | undefined,
+    private readonly available: ReadonlyMap<string, readonly SinkOption[]> | undefined,
     private readonly contextName: string | undefined,
     private readonly levels: Levels,
     private readonly extensions: Extensions,
@@ -51,7 +52,7 @@ export class Loader {
     const context = this.context();
     const [sections, named, sectionGroups] = this.sections();
     const [active, namedSinks] = this.activeSinks(context, named);
-    const [sinkVariables, options, patterns] = this.sinkVariables(active);
+    const [sinkVariables, options, patterns, secretOptions, secrets] = this.sinkVariables(active);
     const globalPatterns = this.patternVariables('');
     const base = this.levelVariable();
 
@@ -94,7 +95,9 @@ export class Loader {
         this.vars.effective(),
         this.vars.defaulted(),
         namedSinks,
+        secrets,
       ),
+      secretOptions,
     );
   }
 
@@ -232,13 +235,26 @@ export class Loader {
     return [active, namedSinks];
   }
 
-  /** Reads the variables of each active sink, by sink name: its directive variable, declared options and pattern variables. */
+  /**
+   * Reads the variables of each active sink.
+   *
+   * By sink name: its directive variable, declared options and pattern variables; and which options
+   * are secret, by sink and by full variable name.
+   */
   private sinkVariables(
     sinks: readonly string[],
-  ): [Map<string, Directive>, Map<string, Record<string, string>>, Map<string, PatternVariables>] {
+  ): [
+    Map<string, Directive>,
+    Map<string, Record<string, string>>,
+    Map<string, PatternVariables>,
+    Map<string, Set<string>>,
+    string[],
+  ] {
     const sinkVariables = new Map<string, Directive>();
     const options = new Map<string, Record<string, string>>();
     const patterns = new Map<string, PatternVariables>();
+    const secretOptions = new Map<string, Set<string>>();
+    const secrets: string[] = [];
     for (const sink of sinks) {
       const env = Config.envName(sink);
       const value = this.vars.get(env);
@@ -246,16 +262,24 @@ export class Loader {
         sinkVariables.set(sink, { variable: this.vars.display(env), directive: value });
       }
       for (const option of this.available?.get(sink) ?? []) {
-        const set = this.vars.get(`${env}_${option.toUpperCase()}`);
+        const variable = `${env}_${option.name.toUpperCase()}`;
+        const set = this.vars.get(variable);
         if (set !== undefined) {
           const values = options.get(sink) ?? {};
-          values[option.toLowerCase()] = set;
+          values[option.name.toLowerCase()] = set;
           options.set(sink, values);
+        }
+        if (option.secret) {
+          secretOptions.set(
+            sink,
+            (secretOptions.get(sink) ?? new Set()).add(option.name.toLowerCase()),
+          );
+          secrets.push(this.vars.display(variable));
         }
       }
       patterns.set(sink, this.patternVariables(`${env}_`));
     }
-    return [sinkVariables, options, patterns];
+    return [sinkVariables, options, patterns, secretOptions, secrets];
   }
 
   private patternVariables(start: string): PatternVariables {

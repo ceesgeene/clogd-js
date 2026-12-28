@@ -1,11 +1,21 @@
 import { Config } from './Config.js';
 import { Scanner } from './extension/Scanner.js';
+import { debugView, INSPECT } from './internal/debug.js';
 import { Name } from './internal/Name.js';
 import type { Directive } from './internal/Parser.js';
 import { trim } from './internal/trim.js';
 
-/** A loaded configuration written back out as variables, from Config.exportEnv(). */
+/**
+ * A loaded configuration written back out as variables, from Config.exportEnv().
+ *
+ * Every form holds the variables' values as given, secrets included: do not log them. redacted()
+ * gives the same forms with the values of secret options masked, for showing a configuration to
+ * people.
+ */
 export class EnvExport {
+  /** What a secret value is replaced with. */
+  static readonly REDACTED = '[redacted]';
+
   /**
    * @param sinks active sinks
    * @param directives sink => its directives
@@ -13,6 +23,7 @@ export class EnvExport {
    * @param effectiveVariables variables that took effect, with prefix
    * @param defaulted names, with prefix, that have an implementation default
    * @param namedSinks sinks named by LOG sections, when they set the list
+   * @param secrets names, with prefix, of secret options
    *
    * @internal built by ConfigBuilder.build()
    */
@@ -24,7 +35,42 @@ export class EnvExport {
     private readonly effectiveVariables: Readonly<Record<string, string>>,
     private readonly defaulted: ReadonlySet<string>,
     private readonly namedSinks: readonly string[] | undefined,
+    private readonly secrets: readonly string[] = [],
   ) {}
+
+  /**
+   * Returns the same export with the values of secret options masked.
+   *
+   * It does not load back to the same configuration: use it for display only.
+   */
+  redacted(): EnvExport {
+    const effective = { ...this.effectiveVariables };
+    for (const name of this.secrets) {
+      if (effective[name] !== undefined) {
+        effective[name] = EnvExport.REDACTED;
+      }
+    }
+    return new EnvExport(
+      this.prefix,
+      this.sinks,
+      this.directives,
+      this.groupDirectives,
+      effective,
+      this.defaulted,
+      this.namedSinks,
+      this.secrets,
+    );
+  }
+
+  /** Shows the redacted export in console.log() and util.inspect(). */
+  [INSPECT](): object {
+    return debugView('EnvExport', this.toJSON());
+  }
+
+  /** Returns the redacted export for JSON.stringify(). */
+  toJSON(): object {
+    return { ...this.redacted() };
+  }
 
   /**
    * Returns the variables that took effect, with prefix.

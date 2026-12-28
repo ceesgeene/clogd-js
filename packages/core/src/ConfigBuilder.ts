@@ -1,17 +1,20 @@
-import type { Config } from './Config.js';
+import { Config } from './Config.js';
+import { EnvExport } from './EnvExport.js';
 import { Extensions } from './Extensions.js';
+import { debugView, INSPECT } from './internal/debug.js';
 import { Loader } from './internal/Loader.js';
 import { Name } from './internal/Name.js';
 import { type Env, Variables } from './internal/Variables.js';
 import { Levels } from './Levels.js';
 import { OnError } from './OnError.js';
+import { SinkOption } from './SinkOption.js';
 
 export type { Env } from './internal/Variables.js';
 
 interface Settings {
   readonly prefix: string;
   readonly defaults: Env;
-  readonly available: ReadonlyMap<string, readonly string[]> | undefined;
+  readonly available: ReadonlyMap<string, readonly SinkOption[]> | undefined;
   readonly context: string | undefined;
   readonly levels: Levels;
   readonly extensions: Extensions;
@@ -59,18 +62,24 @@ export class ConfigBuilder {
   }
 
   /**
-   * Sets the sinks the implementation provides, each with the names of the options it declares.
+   * Sets the sinks the implementation provides, each with the options it declares.
    *
-   * undefined = any sink, no options.
+   * An option is a name, or a SinkOption such as SinkOption.secret('dsn'). undefined = any sink, no
+   * options.
    */
-  available(available: Readonly<Record<string, readonly string[]>> | undefined): ConfigBuilder {
+  available(
+    available: Readonly<Record<string, readonly (string | SinkOption)[]>> | undefined,
+  ): ConfigBuilder {
     if (available === undefined) {
       return this.with({ available: undefined });
     }
-    const normalized = new Map<string, readonly string[]>();
+    const normalized = new Map<string, readonly SinkOption[]>();
     for (const [sink, options] of Object.entries(available)) {
       // "my-sink" and "my_sink" are one sink.
-      normalized.set(Name.key(sink), [...options]);
+      normalized.set(
+        Name.key(sink),
+        options.map((o) => (o instanceof SinkOption ? o : new SinkOption(o))),
+      );
     }
     return this.with({ available: normalized });
   }
@@ -143,6 +152,28 @@ export class ConfigBuilder {
       s.onError,
       s.separator,
     ).load();
+  }
+
+  /** Shows the settings in console.log() and util.inspect(), with the defaults of secret options masked. */
+  [INSPECT](): object {
+    return debugView('ConfigBuilder', this.toJSON());
+  }
+
+  /** Returns the settings for JSON.stringify(), with the defaults of secret options masked. */
+  toJSON(): object {
+    const secret = new Set<string>();
+    for (const [sink, options] of this.settings.available ?? []) {
+      for (const option of options) {
+        if (option.secret) {
+          secret.add(`${Config.envName(sink)}_${option.name.toUpperCase()}`);
+        }
+      }
+    }
+    const defaults: Record<string, string | undefined> = {};
+    for (const [name, value] of Object.entries(this.settings.defaults)) {
+      defaults[name] = secret.has(name.toUpperCase()) ? EnvExport.REDACTED : value;
+    }
+    return { ...this.settings, defaults };
   }
 
   private with(changes: Partial<Settings>): ConfigBuilder {

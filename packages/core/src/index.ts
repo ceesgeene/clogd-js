@@ -11,3 +11,4 @@ export { Levels } from './Levels.js';
 export type { LogRecord } from './LogRecord.js';
 export { OnError } from './OnError.js';
 export { Profile } from './Profile.js';
+export { SinkOption } from './SinkOption.js';

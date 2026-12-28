@@ -1,10 +1,11 @@
 import { ConfigBuilder } from './ConfigBuilder.js';
 import type { Diagnostic } from './Diagnostic.js';
 import { DiagnosticCode } from './DiagnosticCode.js';
-import type { EnvExport } from './EnvExport.js';
+import { EnvExport } from './EnvExport.js';
 import { Diagnostics } from './extension/Diagnostics.js';
 import { Glob } from './extension/Glob.js';
 import type { Filter } from './Filter.js';
+import { debugView, INSPECT } from './internal/debug.js';
 import { Name } from './internal/Name.js';
 import type { Directive } from './internal/Parser.js';
 
@@ -18,6 +19,7 @@ export class Config {
    * @param options sink => declared option => value
    * @param unread variables under the prefix that nothing read
    * @param groupDirectives referenced group => its directives
+   * @param secretOptions sink => its secret options, lowercase
    *
    * @internal built by ConfigBuilder.build()
    */
@@ -31,6 +33,7 @@ export class Config {
     private readonly found: Diagnostics,
     private readonly groupDirectives: ReadonlyMap<string, readonly Directive[]>,
     private readonly env: EnvExport,
+    private readonly secretOptions: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
   ) {}
 
   static builder(): ConfigBuilder {
@@ -116,6 +119,26 @@ export class Config {
       }
     }
     return [...this.found.linted(), ...d.all()];
+  }
+
+  /** Shows the configuration in console.log() and util.inspect(), with the values of secret options masked. */
+  [INSPECT](): object {
+    return debugView('Config', this.toJSON());
+  }
+
+  /** Returns the configuration for JSON.stringify(), with the values of secret options masked. */
+  toJSON(): object {
+    const options: Record<string, Record<string, string>> = {};
+    for (const [sink, values] of this.sinkOptions) {
+      const secret = this.secretOptions.get(sink);
+      options[sink] = Object.fromEntries(
+        Object.entries(values).map(([name, value]) => [
+          name,
+          secret?.has(name) ? EnvExport.REDACTED : value,
+        ]),
+      );
+    }
+    return { ...this, sinkOptions: options };
   }
 
   /** Returns the variable name part of a sink or group: "my-sink" => "MY_SINK". */

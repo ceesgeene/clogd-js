@@ -41,10 +41,11 @@ describe('@clogd/core alone: every profile is E_UNSUPPORTED, rules are dropped, 
   });
 
   it('Patterns without Fields', () => {
-    expect(new Extensions({ patterns: { template: () => undefined } }).profiles()).toEqual([
-      Profile.Core,
-      Profile.Patterns,
-    ]);
+    expect(
+      new Extensions({
+        patterns: { patterns: () => undefined, template: () => undefined },
+      }).profiles(),
+    ).toEqual([Profile.Core, Profile.Patterns]);
   });
 
   it('the extensions are the profiles', () => {

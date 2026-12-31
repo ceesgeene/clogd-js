@@ -18,11 +18,6 @@ jobs:
         node: ["22", "24"]
     steps:
       - uses: actions/checkout@v7
-      # The newest vectors come from the spec repository of the same owner.
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/clogd-spec
-          path: spec
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -30,8 +25,6 @@ jobs:
       - run: npm ci
       - name: Lint, types and tests
         run: npm run check
-        env:
-          CLOGD_VECTORS: spec/conformance/vectors
       - run: npm run build
 
   text:

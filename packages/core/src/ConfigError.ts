@@ -1,6 +1,6 @@
 import type { Diagnostic } from './Diagnostic.js';
 
-/** Thrown by ConfigBuilder.build() with OnError.Throw when the configuration has errors. */
+/** Thrown by Config.load() with OnError.Throw when the configuration has errors. */
 export class ConfigError extends Error {
   /** Every diagnostic, warnings included. */
   readonly diagnostics: readonly Diagnostic[];

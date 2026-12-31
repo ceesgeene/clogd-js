@@ -4,7 +4,7 @@
  * A plain string declares the same as new SinkOption(name). A secret option, such as a DSN or a
  * token, never shows its value in debug output, JSON or a redacted export.
  *
- *     Config.builder().available({ file: ['path'], sentry: [SinkOption.secret('dsn')] });
+ *     Config.load({ available: { file: ['path'], sentry: [SinkOption.secret('dsn')] } });
  */
 export class SinkOption {
   constructor(

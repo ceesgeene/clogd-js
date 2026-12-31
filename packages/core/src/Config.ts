@@ -1,4 +1,4 @@
-import { ConfigBuilder } from './ConfigBuilder.js';
+import { type ConfigOptions, load } from './ConfigOptions.js';
 import type { Diagnostic } from './Diagnostic.js';
 import { DiagnosticCode } from './DiagnosticCode.js';
 import { EnvExport } from './EnvExport.js';
@@ -11,7 +11,7 @@ import type { Directive } from './internal/Parser.js';
 
 export type { Directive } from './internal/Parser.js';
 
-/** A loaded configuration: the active sinks, a Filter per sink, and what was read. Build one with Config.builder(). */
+/** A loaded configuration: the active sinks, a Filter per sink, and what was read. Read one with Config.load(). */
 export class Config {
   /**
    * @param sinks the active sinks, in order
@@ -21,7 +21,7 @@ export class Config {
    * @param groupDirectives referenced group => its directives
    * @param secretOptions sink => its secret options, lowercase
    *
-   * @internal built by ConfigBuilder.build()
+   * @internal built by Config.load()
    */
   constructor(
     private readonly contextName: string | undefined,
@@ -36,20 +36,33 @@ export class Config {
     private readonly secretOptions: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
   ) {}
 
-  static builder(): ConfigBuilder {
-    return ConfigBuilder.create();
+  /**
+   * Reads the configuration, by looking up names.
+   *
+   *     const config = Config.load({
+   *       extensions: Profiles.all(),           // with @clogd/extended
+   *       available: { stderr: [], file: ['path'] },
+   *       separator: '.',
+   *     });
+   *
+   * Only pattern variables are found by prefix. To put values above the environment, such as from
+   * a command-line flag, merge them in: Config.load({ env: { ...process.env, LOG_STDERR: 'debug' } }).
+   *
+   * @throws RangeError when the separator contains whitespace, '"', '*' or '?'
+   * @throws ConfigError with OnError.Throw, when there is an E_ diagnostic
+   */
+  static load(options: ConfigOptions = {}): Config {
+    return load(options);
   }
 
   /**
-   * Loads the configuration from the process environment, with every setting at its default.
-   *
-   * The same as Config.builder().build(): no defaults, any sink, Core only, and errors throw. For
-   * any other setting, use the builder.
+   * Loads the configuration from the process environment, with every setting at its default:
+   * Config.load() with no options. No defaults, any sink, Core only, and errors throw.
    *
    * @throws ConfigError when there is an E_ diagnostic
    */
   static fromEnv(): Config {
-    return Config.builder().build();
+    return load({});
   }
 
   context(): string | undefined {

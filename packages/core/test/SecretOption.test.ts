@@ -1,23 +1,20 @@
 import { inspect } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { Config } from '../src/Config.js';
-import type { ConfigBuilder } from '../src/ConfigBuilder.js';
 import { EnvExport } from '../src/EnvExport.js';
 import { SinkOption } from '../src/SinkOption.js';
 
 const DSN = 'https://key@sentry.example/1';
 
-function builder(): ConfigBuilder {
-  return Config.builder()
-    .available({ stderr: ['format'], sentry: [SinkOption.secret('dsn')] })
-    .defaults({ SENTRY_DSN: DSN });
-}
-
 function config(): Config {
-  return builder().build({
-    LOG_SINKS: 'stderr,sentry',
-    LOG_STDERR_FORMAT: 'json',
-    LOG_SENTRY: 'error',
+  return Config.load({
+    available: { stderr: ['format'], sentry: [SinkOption.secret('dsn')] },
+    defaults: { SENTRY_DSN: DSN },
+    env: {
+      LOG_SINKS: 'stderr,sentry',
+      LOG_STDERR_FORMAT: 'json',
+      LOG_SENTRY: 'error',
+    },
   });
 }
 
@@ -43,7 +40,6 @@ describe('secret sink options: the adapter gets the value, people never see it',
   });
 
   it.each([
-    ['ConfigBuilder', builder],
     ['Config', config],
     ['EnvExport', () => config().exportEnv()],
   ])('debug output and JSON of %s never show the value', (name, make) => {

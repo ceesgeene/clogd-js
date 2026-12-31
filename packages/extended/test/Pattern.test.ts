@@ -88,13 +88,14 @@ describe('Pattern: the RE2-compatible subset as a RegExp', () => {
   });
 
   it('Native lints nonportable patterns, in field filters too', () => {
-    const config = Config.builder()
-      .extensions(Profiles.all(Dialect.Native))
-      .onError(OnError.Throw)
-      .build({
+    const config = Config.load({
+      extensions: Profiles.all(Dialect.Native),
+      onError: OnError.Throw,
+      env: {
         LOG_STDERR: 'info, !~"a(?=b)", app{path=~"^/admin(?!/login)"}=debug, !~"plain"',
         LOG_STDER: 'x',
-      });
+      },
+    });
     expect(config.diagnostics()).toEqual([]);
     expect(config.lint().map((d) => [d.code, d.text])).toEqual([
       ['W_NONPORTABLE_REGEX', 'a(?=b)'],
@@ -104,9 +105,10 @@ describe('Pattern: the RE2-compatible subset as a RegExp', () => {
   });
 
   it('Portable never lints regexes', () => {
-    const config = Config.builder()
-      .extensions(Profiles.all())
-      .build({ LOG_STDERR: 'info, !~"plain"' });
+    const config = Config.load({
+      extensions: Profiles.all(),
+      env: { LOG_STDERR: 'info, !~"plain"' },
+    });
     expect(config.lint()).toEqual([]);
   });
 });

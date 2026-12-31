@@ -22,19 +22,20 @@ npm install @clogd/core @clogd/extended    # Core and the extended profiles
 import { Config, SinkOption } from '@clogd/core';
 import { Profiles } from '@clogd/extended';
 
-const config = Config.builder()
-  .extensions(Profiles.all())            // with @clogd/extended
-  .available({
+const config = Config.load({
+  extensions: Profiles.all(),            // with @clogd/extended
+  available: {
     stderr: [],
     'file_*': ['path'],                  // a family: file_app, file_audit, …
     sentry: [SinkOption.secret('dsn')],  // a secret option
-  })
-  .separator('.')                        // optional: "app" also covers "app.db"
-  .build();                              // reads process.env; build(env) reads an object
+  },
+  separator: '.',                        // optional: "app" also covers "app.db"
+});                                      // reads process.env; env: {...} reads an object
 const filter = config.filter('stderr');  // undefined when the sink is not active
 ```
 
-`Config.fromEnv()` is `Config.builder().build()`: the environment with every setting at its default.
+Every option is optional: `Config.load()` and `Config.fromEnv()` read the environment with every
+setting at its default.
 
 Adapters for logging libraries live in their own repositories.
 

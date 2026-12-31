@@ -6,11 +6,11 @@ import { SpansProfile } from './spans/SpansProfile.js';
 
 /**
  * The extended profiles in this package (Fields, Patterns, Spans) as Extensions for
- * ConfigBuilder.extensions():
+ * the extensions option of Config.load():
  *
- *     Config.builder().extensions(Profiles.all()).build();
- *     Config.builder().extensions(Profiles.of([Profile.Fields])).build();
- *     Config.builder().extensions(Profiles.all(Dialect.Native)).build();
+ *     Config.load({ extensions: Profiles.all() });
+ *     Config.load({ extensions: Profiles.of([Profile.Fields]) });
+ *     Config.load({ extensions: Profiles.all(Dialect.Native) });
  *
  * The dialect is that of field regexes and patterns: the portable subset by default.
  */

@@ -1,4 +1,4 @@
-/** What ConfigBuilder.build() does with a configuration that has errors (E_ diagnostics). */
+/** What Config.load() does with a configuration that has errors (E_ diagnostics). */
 export const OnError = {
   /** Refuses the configuration, the default: build() throws a ConfigError with every diagnostic. */
   Throw: 'throw',

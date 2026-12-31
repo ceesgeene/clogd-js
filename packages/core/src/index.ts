@@ -1,6 +1,6 @@
 export { Config, type Directive } from './Config.js';
-export { ConfigBuilder, type Env } from './ConfigBuilder.js';
 export { ConfigError } from './ConfigError.js';
+export type { ConfigOptions, Env } from './ConfigOptions.js';
 export { Diagnostic } from './Diagnostic.js';
 export { DiagnosticCode } from './DiagnosticCode.js';
 export { EnvExport } from './EnvExport.js';

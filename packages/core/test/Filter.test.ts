@@ -23,11 +23,9 @@ function fields(): Extensions {
 }
 
 function filter(directives: string, extensions = Extensions.none(), separator?: string): Filter {
-  const f = Config.builder()
-    .extensions(extensions)
-    .separator(separator)
-    .build({ LOG_STDERR: directives })
-    .filter('stderr');
+  const f = Config.load({ extensions, separator, env: { LOG_STDERR: directives } }).filter(
+    'stderr',
+  );
   if (f === undefined) throw new Error('no filter');
   return f;
 }
@@ -171,6 +169,6 @@ describe('Filter: the fast path, needsRecord(), channel vetoes and what field fi
     ['quote', '"'],
     ['whitespace', ' / '],
   ])('an invalid separator is refused: %s', (_, separator) => {
-    expect(() => Config.builder().separator(separator).build({})).toThrow(RangeError);
+    expect(() => Config.load({ separator, env: {} })).toThrow(RangeError);
   });
 });

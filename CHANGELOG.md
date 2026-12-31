@@ -5,6 +5,12 @@ All notable changes to `@clogd/core` and `@clogd/extended` are listed here. The 
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `Config.load(options)` replaces `Config.builder()`. The settings are one options
+    object (`ConfigOptions`), as is usual in JavaScript, with the environment as `env`:
+    `Config.builder().separator('.').build(env)` becomes `Config.load({ separator: '.', env })`.
+
 ## [0.1.0] - 2026-12-31
 
 First release, implementing [CLOGD 0.2](https://clogd.github.io/spec/0.2/).

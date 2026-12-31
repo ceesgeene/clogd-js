@@ -28,7 +28,7 @@ interface Section {
 /**
  * One load of a configuration.
  *
- * The steps of ConfigBuilder.build(), in the order the spec gives them. Used once.
+ * The steps of Config.load(), in the order the spec gives them. Used once.
  *
  * @internal
  */

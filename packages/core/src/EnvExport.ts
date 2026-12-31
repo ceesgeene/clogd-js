@@ -25,7 +25,7 @@ export class EnvExport {
    * @param namedSinks sinks named by LOG sections, when they set the list
    * @param secrets names, with prefix, of secret options
    *
-   * @internal built by ConfigBuilder.build()
+   * @internal built by Config.load()
    */
   constructor(
     private readonly prefix: string,
@@ -75,7 +75,7 @@ export class EnvExport {
   /**
    * Returns the variables that took effect, with prefix.
    *
-   * A builder with the same settings and defaults builds the same configuration from them.
+   * Config.load() with the same options and defaults loads the same configuration from them.
    */
   effective(): Record<string, string> {
     return { ...this.effectiveVariables };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Config } from '../src/Config.js';
-import type { ConfigBuilder, Env } from '../src/ConfigBuilder.js';
+import type { ConfigOptions, Env } from '../src/ConfigOptions.js';
 import { Extensions } from '../src/Extensions.js';
 import { Level } from '../src/Level.js';
 import { OnError } from '../src/OnError.js';
@@ -8,8 +8,8 @@ import { Profile } from '../src/Profile.js';
 import { VectorRecord } from './conformance/VectorRecord.js';
 
 /** Builds with OnError.Block: these tests check diagnostics and which sinks are built. */
-function config(env: Env = {}, builder: ConfigBuilder = Config.builder()): Config {
-  return builder.onError(OnError.Block).build(env);
+function config(env: Env = {}, options: ConfigOptions = {}): Config {
+  return Config.load({ ...options, env, onError: OnError.Block });
 }
 
 function allows(config: Config, channel: string, level: Level): boolean {

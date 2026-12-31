@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Config } from '../src/Config.js';
-import type { ConfigBuilder, Env } from '../src/ConfigBuilder.js';
 import { ConfigError } from '../src/ConfigError.js';
+import type { ConfigOptions, Env } from '../src/ConfigOptions.js';
 import { Level } from '../src/Level.js';
 import { OnError } from '../src/OnError.js';
 import { VectorRecord } from './conformance/VectorRecord.js';
 
 /** Builds with OnError.Block: these tests check diagnostics and which sinks are built. */
-function config(env: Env = {}, builder: ConfigBuilder = Config.builder()): Config {
-  return builder.onError(OnError.Block).build(env);
+function config(env: Env = {}, options: ConfigOptions = {}): Config {
+  return Config.load({ ...options, env, onError: OnError.Block });
 }
 
 function allows(config: Config, sink: string, channel: string, level: Level): boolean {
@@ -24,7 +24,7 @@ describe('Config: what the shared vectors do not cover', () => {
   it('errors refuse the configuration by default', () => {
     expect.assertions(3);
     try {
-      Config.builder().build({ LOG_STDERR: 'warnig, !app=debug' });
+      Config.load({ env: { LOG_STDERR: 'warnig, !app=debug' } });
     } catch (e) {
       expect(e).toBeInstanceOf(ConfigError);
       expect((e as ConfigError).diagnostics.map((d) => d.code)).toEqual([
@@ -38,13 +38,13 @@ describe('Config: what the shared vectors do not cover', () => {
   });
 
   it('a valid configuration is not refused', () => {
-    expect(Config.builder().build({ LOG_STDERR: 'info, app=debug' }).sinks()).toEqual(['stderr']);
+    expect(Config.load({ env: { LOG_STDERR: 'info, app=debug' } }).sinks()).toEqual(['stderr']);
   });
 
   it('sink names are looked up by key', () => {
     const c = config(
       { LOG_SINKS: 'My-Sink', LOG_MY_SINK: 'error', LOG_MY_SINK_PATH: '/tmp/x' },
-      Config.builder().available({ 'my-sink': ['path'] }),
+      { available: { 'my-sink': ['path'] } },
     );
     expect(c.sinks()).toEqual(['my_sink']);
     expect(c.filter('my-sink')).toBeDefined();
@@ -54,7 +54,7 @@ describe('Config: what the shared vectors do not cover', () => {
   it('only declared options are read', () => {
     const c = config(
       { LOG_STDERR_FORMAT: 'line', LOG_STDERR_SECRET: 'x' },
-      Config.builder().available({ stderr: ['format'] }),
+      { available: { stderr: ['format'] } },
     );
     expect(c.options('stderr')).toEqual({ format: 'line' });
   });
@@ -62,10 +62,7 @@ describe('Config: what the shared vectors do not cover', () => {
   it('the environment beats defaults, and merged values beat the environment', () => {
     const env = { LOG_SINKS: 'stderr,dblog', LOG_STDERR: 'error' };
     // a value merged in, such as from a flag
-    const c = config(
-      { ...env, LOG_SINKS: 'stderr' },
-      Config.builder().defaults({ STDERR: 'debug' }),
-    );
+    const c = config({ ...env, LOG_SINKS: 'stderr' }, { defaults: { STDERR: 'debug' } });
     expect(c.sinks()).toEqual(['stderr']);
     expect(allows(c, 'stderr', 'x', Level.Warning)).toBe(false);
     expect(allows(c, 'stderr', 'x', Level.Error)).toBe(true);
@@ -89,7 +86,7 @@ describe('Config: what the shared vectors do not cover', () => {
   });
 
   it('an unknown sink is a warning', () => {
-    const c = config({ LOG_SINKS: 'stderr,loki' }, Config.builder().available({ stderr: [] }));
+    const c = config({ LOG_SINKS: 'stderr,loki' }, { available: { stderr: [] } });
     expect(c.sinks()).toEqual(['stderr']);
     expect(codes(c)).toEqual(['W_UNKNOWN_SINK']);
     expect(c.diagnostics()[0]?.isError()).toBe(false);
@@ -97,9 +94,9 @@ describe('Config: what the shared vectors do not cover', () => {
 
   it('the context selects its sink list', () => {
     const env = { LOG_SINKS: 'stderr', LOG_SINKS_CLI: 'stderr,dblog' };
-    expect(config(env, Config.builder().context('cli')).sinks()).toEqual(['stderr', 'dblog']);
+    expect(config(env, { context: 'cli' }).sinks()).toEqual(['stderr', 'dblog']);
     expect(config({ ...env, LOG_CONTEXT: 'cli' }).sinks()).toEqual(['stderr', 'dblog']);
-    expect(config(env, Config.builder().context('web')).sinks()).toEqual(['stderr']);
+    expect(config(env, { context: 'web' }).sinks()).toEqual(['stderr']);
   });
 
   it('the compact form, with comments and sections', () => {
@@ -137,7 +134,7 @@ describe('Config: what the shared vectors do not cover', () => {
   });
 
   it('a name that starts with a digit is only linted', () => {
-    const c = Config.builder().build({ LOG_STDERR: 'info', LOG_1: 'debug' });
+    const c = Config.load({ env: { LOG_STDERR: 'info', LOG_1: 'debug' } });
     expect(c.diagnostics()).toEqual([]); // loads without errors
     expect(c.sinks()).toEqual(['stderr']);
     expect(c.exportEnv().effective()).toEqual({ LOG_STDERR: 'info' });
@@ -146,23 +143,22 @@ describe('Config: what the shared vectors do not cover', () => {
     expect(lint[0]?.variable).toBe('LOG_1');
   });
 
-  it('a builder is immutable and loads many environments', () => {
-    const base = Config.builder().available({ stderr: [], 'my-file': ['path'] });
-    const withSeparator = base.separator('.');
-    expect(withSeparator).not.toBe(base);
+  it('one options object loads many environments, and spreads into another', () => {
+    const base: ConfigOptions = { available: { stderr: [], 'my-file': ['path'] } };
+    const withSeparator: ConfigOptions = { ...base, separator: '.' };
 
     const env = {
       LOG_SINKS: 'my_file',
       LOG_MY_FILE: 'warning, app=debug',
       LOG_MY_FILE_PATH: '/tmp/x',
     };
-    const flat = base.build(env);
-    const hierarchy = withSeparator.build(env);
+    const flat = Config.load({ ...base, env });
+    const hierarchy = Config.load({ ...withSeparator, env });
     expect(flat.options('my-file')).toEqual({ path: '/tmp/x' });
     expect(allows(flat, 'my_file', 'app.db', Level.Debug)).toBe(false);
     expect(allows(hierarchy, 'my_file', 'app.db', Level.Debug)).toBe(true);
 
-    expect(base.build({ LOG_SINKS: 'stderr' }).sinks()).toEqual(['stderr']);
+    expect(Config.load({ ...base, env: { LOG_SINKS: 'stderr' } }).sinks()).toEqual(['stderr']);
   });
 
   describe('the process environment', () => {
@@ -172,17 +168,17 @@ describe('Config: what the shared vectors do not cover', () => {
       if (env !== undefined) delete env.LOG_STDERR;
     });
 
-    it('fromEnv() is the builder with its defaults', () => {
+    it('fromEnv() is load() with its defaults', () => {
       if (env === undefined) return;
       env.LOG_STDERR = 'info, app=debug';
       expect(Config.fromEnv().exportEnv().effective()).toEqual(
-        Config.builder().build().exportEnv().effective(),
+        Config.load().exportEnv().effective(),
       );
       expect(Config.fromEnv().exportEnv().effective().LOG_STDERR).toBe('info, app=debug');
     });
   });
 
-  it('an invalid separator is refused when it is set', () => {
-    expect(() => Config.builder().separator('a b')).toThrow(RangeError);
+  it('an invalid separator is refused', () => {
+    expect(() => Config.load({ separator: 'a b', env: {} })).toThrow(RangeError);
   });
 });

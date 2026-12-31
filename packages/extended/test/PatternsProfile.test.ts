@@ -14,9 +14,10 @@ function record(message: string, template?: string): LogRecord {
 }
 
 function filter(env: Record<string, string>, dialect: Dialect = Dialect.Portable) {
-  const config = Config.builder()
-    .extensions(new Extensions({ patterns: new PatternsProfile(dialect) }))
-    .build(env);
+  const config = Config.load({
+    extensions: new Extensions({ patterns: new PatternsProfile(dialect) }),
+    env,
+  });
   const f = config.filter('stderr');
   if (f === undefined) throw new Error('no filter');
   return f;
@@ -49,9 +50,10 @@ describe('the Patterns profile in a configuration', () => {
   });
 
   it('the Native dialect lets the engine decide, and the lint reports it', () => {
-    const config = Config.builder()
-      .extensions(new Extensions({ patterns: new PatternsProfile(Dialect.Native) }))
-      .build({ LOG_STDERR: 'info, !~"Health(?= check)"' });
+    const config = Config.load({
+      extensions: new Extensions({ patterns: new PatternsProfile(Dialect.Native) }),
+      env: { LOG_STDERR: 'info, !~"Health(?= check)"' },
+    });
     expect(config.diagnostics()).toEqual([]);
     expect(config.lint().map((d) => d.code)).toEqual(['W_NONPORTABLE_REGEX']);
     expect(config.filter('stderr')?.allows(record('Health check passed'))).toBe(false);

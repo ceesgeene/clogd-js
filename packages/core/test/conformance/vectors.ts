@@ -118,12 +118,13 @@ export function describeVectors(name: string, suite: VectorSuite): void {
   ): [Config | undefined, Diagnostic[]] => {
     const profiles = profilesFor(vector, suite.implemented) as Profile[];
     try {
-      const config = Config.builder()
-        .context(vector.context)
-        .extensions(suite.extensions(profiles, vector))
-        .onError(onError)
-        .separator(vector.separator)
-        .build(env);
+      const config = Config.load({
+        context: vector.context,
+        extensions: suite.extensions(profiles, vector),
+        onError,
+        separator: vector.separator,
+        env,
+      });
       return [config, config.diagnostics()];
     } catch (e) {
       if (!(e instanceof ConfigError)) {

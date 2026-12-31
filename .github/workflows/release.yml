@@ -1,0 +1,70 @@
+name: Release
+
+# A version tag publishes @clogd/core and @clogd/extended to npm, after the full CI run passes.
+# npm trusts this workflow and the release environment (trusted publishing), so no token is
+# stored, and each package gets a provenance statement. A package whose version is already on
+# npm is skipped with a warning, so a failed release can be re-run, also by hand on the tag
+# (Run workflow, Use workflow from).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  npm:
+    name: npm
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check the tag
+        shell: sh
+        run: |
+          case $GITHUB_REF in
+            refs/tags/v*) ;;
+            *) echo "Run this workflow on a version tag, not on $GITHUB_REF." >&2; exit 1 ;;
+          esac
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: Trusted publishing needs npm 11.5.1 or later
+        run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm run build
+      # core first: extended needs it as a peer dependency.
+      - name: Publish
+        shell: sh
+        run: |
+          set -eu
+          version=${GITHUB_REF_NAME#v}
+          for package in core extended; do
+            manifest=$(node -p "require('./packages/$package/package.json').version")
+            if [ "$manifest" != "$version" ]; then
+              echo "packages/$package is $manifest, but the tag is $GITHUB_REF_NAME." >&2
+              exit 1
+            fi
+            if npm view "@clogd/$package@$version" version >/dev/null 2>&1; then
+              echo "::warning title=npm::@clogd/$package $version is already on npm; this run does not publish it."
+            else
+              npm publish -w "packages/$package"
+            fi
+          done

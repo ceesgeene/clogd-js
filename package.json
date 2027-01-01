@@ -1,7 +1,7 @@
 {
   "name": "clogd-js",
   "private": true,
-  "description": "Development mono repo for @clogd/core and @clogd/extended. Not installable: install the packages.",
+  "description": "Development mono repo for @clogd/core, @clogd/extended and @clogd/pino. Not installable: install the packages.",
   "license": "MIT",
   "type": "module",
   "workspaces": [
@@ -14,11 +14,12 @@
     "@biomejs/biome": "^2.6.12",
     "@clogd/spec": "^0.2.0",
     "@types/node": "^22.20.8",
+    "pino": "^10.4.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "build": "tsc -p packages/core && tsc -p packages/extended",
+    "build": "tsc -p packages/core && tsc -p packages/extended && tsc -p packages/pino",
     "test": "vitest run",
     "typecheck": "tsc",
     "lint": "biome check && tsc",

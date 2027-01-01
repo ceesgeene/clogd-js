@@ -1,0 +1,41 @@
+{
+  "name": "@clogd/pino",
+  "version": "0.1.0",
+  "description": "CLOGD (Compact Log Directives) for Pino: filter log records per channel from LOG_* variables.",
+  "license": "MIT",
+  "keywords": [
+    "logging",
+    "log-level",
+    "configuration",
+    "environment",
+    "clogd",
+    "pino"
+  ],
+  "homepage": "https://github.com/clogd/clogd-js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clogd/clogd-js.git",
+    "directory": "packages/pino"
+  },
+  "bugs": "https://github.com/clogd/clogd-js/issues",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@clogd/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "@clogd/core": "^0.1.0",
+    "pino": "^9.0.0 || ^10.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

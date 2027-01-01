@@ -12,6 +12,7 @@ This is the development mono repo, an npm workspace. Install the packages, not t
 | --- | --- |
 | [`@clogd/core`](packages/core) | The Core profile: sinks, levels per channel, globs, groups, contexts, level ranges, vetoes, the channel hierarchy and configuration exports. No dependencies. |
 | [`@clogd/extended`](packages/extended) | The extended profiles: field filters (Fields), message patterns (Patterns) and span filters (Spans), with the RE2-compatible regex subset. Requires `@clogd/core`. |
+| [`@clogd/pino`](packages/pino) | The adapter for [Pino](https://getpino.io): a logger per sink, filtered per channel. Requires `@clogd/core` and `pino`. |
 
 ```bash
 npm install @clogd/core                    # Core only
@@ -36,7 +37,7 @@ const filter = config.filter('stderr');  // undefined when the sink is not activ
 
 `Config.fromEnv()` is `Config.builder().build()`: the environment with every setting at its default.
 
-Adapters for logging libraries live in their own repositories.
+Adapters for logging libraries are packages here too, named `@clogd/<library>`.
 
 `@clogd/core` keeps its public API in `@clogd/core`. Profile packages build on
 `@clogd/core/extension`; anything else may change in any release.
@@ -47,7 +48,7 @@ Node 22 or later.
 
 ```bash
 npm install
-npm test        # Vitest: @clogd/core alone, then both packages
+npm test        # Vitest: @clogd/core alone, then the other packages
 npm run lint    # Biome and the TypeScript type check; npm run format applies Biome's fixes
 npm run check   # lint, then test
 npm run build   # dist/ of each package

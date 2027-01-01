@@ -1,9 +1,15 @@
 # Changelog
 
-All notable changes to `@clogd/core` and `@clogd/extended` are listed here. The packages follow
+All notable changes to `@clogd/core`, `@clogd/extended` and `@clogd/pino` are listed here. The packages follow
 [Semantic Versioning](https://semver.org/); before 1.0.0 a minor version may break the API.
 
 ## [Unreleased]
+
+### Added
+
+- `@clogd/pino`: the adapter for Pino 9 and 10. `clogd(filter)` gives the `level` and a
+    `logMethod` hook that filter a logger per channel (the `name` binding by default), with the
+    merging object and bindings as fields.
 
 ## [0.1.0] - 2026-12-31
 

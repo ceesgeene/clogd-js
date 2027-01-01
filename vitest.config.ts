@@ -8,13 +8,13 @@ const project = (name: string) => ({
   test: {
     name,
     include: [`packages/${name}/test/**/*.test.ts`],
-    server: { deps: { inline: [/@clogd\/(core|extended)/] } },
+    server: { deps: { inline: [/@clogd\/(core|extended|pino)/] } },
   },
 });
 
 export default defineConfig({
   test: {
     // Core alone: its tests never load @clogd/extended.
-    projects: [project('core'), project('extended')],
+    projects: [project('core'), project('extended'), project('pino')],
   },
 });
